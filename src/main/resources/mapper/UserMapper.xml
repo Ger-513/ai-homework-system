@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.homework.backend.mapper.UserMapper">
+    
+    <resultMap id="BaseResultMap" type="com.homework.backend.entity.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="avatar" property="avatar"/>
+        <result column="role" property="role"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="selectByUsername" resultMap="BaseResultMap">
+        SELECT * FROM sys_user WHERE username = #{username}
+    </select>
+    
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM sys_user WHERE id = #{id}
+    </select>
+    
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM sys_user WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND (username LIKE CONCAT('%', #{keyword}, '%') OR real_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="role != null">
+            AND role = #{role}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countList" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND (username LIKE CONCAT('%', #{keyword}, '%') OR real_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="role != null">
+            AND role = #{role}
+        </if>
+    </select>
+    
+    <insert id="insert" parameterType="com.homework.backend.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password, real_name, email, phone, avatar, role, status, create_time, update_time)
+        VALUES (#{username}, #{password}, #{realName}, #{email}, #{phone}, #{avatar}, #{role}, #{status}, NOW(), NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.homework.backend.entity.User">
+        UPDATE sys_user SET
+            real_name = #{realName},
+            email = #{email},
+            phone = #{phone},
+            avatar = #{avatar},
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM sys_user WHERE id = #{id}
+    </delete>
+    
+    <select id="countByRole" resultType="java.util.Map">
+        SELECT role, COUNT(*) as count FROM sys_user GROUP BY role
+    </select>
+    
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user
+    </select>
+</mapper>

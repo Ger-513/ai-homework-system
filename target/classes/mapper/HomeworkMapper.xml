@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.homework.backend.mapper.HomeworkMapper">
+    
+    <resultMap id="BaseResultMap" type="com.homework.backend.entity.Homework">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="course_id" property="courseId"/>
+        <result column="course_name" property="courseName"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="total_score" property="totalScore"/>
+        <result column="question_count" property="questionCount"/>
+        <result column="questions" property="questions"/>
+        <result column="answer_key" property="answerKey"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT h.*, c.course_name, u.real_name as teacher_name FROM sys_homework h
+        LEFT JOIN sys_course c ON h.course_id = c.id
+        LEFT JOIN sys_user u ON h.teacher_id = u.id
+        WHERE h.id = #{id}
+    </select>
+    
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT h.*, c.course_name, u.real_name as teacher_name FROM sys_homework h
+        LEFT JOIN sys_course c ON h.course_id = c.id
+        LEFT JOIN sys_user u ON h.teacher_id = u.id
+        WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND h.title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="courseId != null">
+            AND h.course_id = #{courseId}
+        </if>
+        <if test="teacherId != null">
+            AND h.teacher_id = #{teacherId}
+        </if>
+        <if test="status != null">
+            AND h.status = #{status}
+        </if>
+        ORDER BY h.create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countList" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_homework WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="courseId != null">
+            AND course_id = #{courseId}
+        </if>
+        <if test="teacherId != null">
+            AND teacher_id = #{teacherId}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+    
+    <select id="selectByStudentId" resultMap="BaseResultMap">
+        SELECT h.*, c.course_name, u.real_name as teacher_name FROM sys_homework h
+        LEFT JOIN sys_course c ON h.course_id = c.id
+        LEFT JOIN sys_user u ON h.teacher_id = u.id
+        LEFT JOIN sys_student_course sc ON h.course_id = sc.course_id
+        WHERE sc.student_id = #{studentId}
+        <if test="courseId != null">
+            AND h.course_id = #{courseId}
+        </if>
+        ORDER BY h.create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <insert id="insert" parameterType="com.homework.backend.entity.Homework" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_homework (title, description, course_id, teacher_id, total_score, question_count, questions, answer_key, start_time, end_time, status, create_time, update_time)
+        VALUES (#{title}, #{description}, #{courseId}, #{teacherId}, #{totalScore}, #{questionCount}, #{questions}, #{answerKey}, #{startTime}, #{endTime}, #{status}, NOW(), NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.homework.backend.entity.Homework">
+        UPDATE sys_homework SET
+            title = #{title},
+            description = #{description},
+            course_id = #{courseId},
+            total_score = #{totalScore},
+            question_count = #{questionCount},
+            questions = #{questions},
+            answer_key = #{answerKey},
+            start_time = #{startTime},
+            end_time = #{endTime},
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM sys_homework WHERE id = #{id}
+    </delete>
+    
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_homework
+    </select>
+    
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) as count FROM sys_homework GROUP BY status
+    </select>
+</mapper>

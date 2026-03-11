@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.homework.backend.mapper.SubmissionMapper">
+    
+    <resultMap id="BaseResultMap" type="com.homework.backend.entity.Submission">
+        <id column="id" property="id"/>
+        <result column="homework_id" property="homeworkId"/>
+        <result column="homework_title" property="homeworkTitle"/>
+        <result column="student_id" property="studentId"/>
+        <result column="student_name" property="studentName"/>
+        <result column="content" property="content"/>
+        <result column="attachments" property="attachments"/>
+        <result column="score" property="score"/>
+        <result column="feedback" property="feedback"/>
+        <result column="status" property="status"/>
+        <result column="ai_analysis" property="aiAnalysis"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="grade_time" property="gradeTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT s.*, h.title as homework_title, u.real_name as student_name FROM sys_submission s
+        LEFT JOIN sys_homework h ON s.homework_id = h.id
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        WHERE s.id = #{id}
+    </select>
+    
+    <select id="selectByHomeworkAndStudent" resultMap="BaseResultMap">
+        SELECT s.*, h.title as homework_title, u.real_name as student_name FROM sys_submission s
+        LEFT JOIN sys_homework h ON s.homework_id = h.id
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        WHERE s.homework_id = #{homeworkId} AND s.student_id = #{studentId}
+    </select>
+    
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT s.*, h.title as homework_title, u.real_name as student_name FROM sys_submission s
+        LEFT JOIN sys_homework h ON s.homework_id = h.id
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        WHERE 1=1
+        <if test="homeworkId != null">
+            AND s.homework_id = #{homeworkId}
+        </if>
+        <if test="studentId != null">
+            AND s.student_id = #{studentId}
+        </if>
+        <if test="status != null">
+            AND s.status = #{status}
+        </if>
+        ORDER BY s.submit_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countList" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_submission WHERE 1=1
+        <if test="homeworkId != null">
+            AND homework_id = #{homeworkId}
+        </if>
+        <if test="studentId != null">
+            AND student_id = #{studentId}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+    
+    <insert id="insert" parameterType="com.homework.backend.entity.Submission" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_submission (homework_id, student_id, content, attachments, status, submit_time, create_time, update_time)
+        VALUES (#{homeworkId}, #{studentId}, #{content}, #{attachments}, #{status}, NOW(), NOW(), NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.homework.backend.entity.Submission">
+        UPDATE sys_submission SET
+            content = #{content},
+            attachments = #{attachments},
+            score = #{score},
+            feedback = #{feedback},
+            status = #{status},
+            ai_analysis = #{aiAnalysis},
+            grade_time = #{gradeTime},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM sys_submission WHERE id = #{id}
+    </delete>
+    
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_submission
+    </select>
+    
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) as count FROM sys_submission GROUP BY status
+    </select>
+    
+    <select id="calculateAvgScore" resultType="java.lang.Double">
+        SELECT AVG(score) FROM sys_submission WHERE score IS NOT NULL
+    </select>
+    
+    <select id="scoreDistribution" resultType="java.util.Map">
+        SELECT 
+            CASE 
+                WHEN score >= 90 THEN '优秀'
+                WHEN score >= 80 THEN '良好'
+                WHEN score >= 70 THEN '中等'
+                WHEN score >= 60 THEN '及格'
+                ELSE '不及格'
+            END as level,
+            COUNT(*) as count
+        FROM sys_submission 
+        WHERE score IS NOT NULL
+        GROUP BY level
+    </select>
+</mapper>

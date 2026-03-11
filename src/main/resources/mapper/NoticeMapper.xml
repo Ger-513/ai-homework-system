@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.homework.backend.mapper.NoticeMapper">
+    
+    <resultMap id="BaseResultMap" type="com.homework.backend.entity.Notice">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="publisher_id" property="publisherId"/>
+        <result column="publisher_name" property="publisherName"/>
+        <result column="type" property="type"/>
+        <result column="status" property="status"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT n.*, u.real_name as publisher_name FROM sys_notice n
+        LEFT JOIN sys_user u ON n.publisher_id = u.id
+        WHERE n.id = #{id}
+    </select>
+    
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT n.*, u.real_name as publisher_name FROM sys_notice n
+        LEFT JOIN sys_user u ON n.publisher_id = u.id
+        WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND n.title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="status != null">
+            AND n.status = #{status}
+        </if>
+        ORDER BY n.publish_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countList" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_notice WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+            AND title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+    
+    <select id="selectLatest" resultMap="BaseResultMap">
+        SELECT n.*, u.real_name as publisher_name FROM sys_notice n
+        LEFT JOIN sys_user u ON n.publisher_id = u.id
+        WHERE n.status = 1
+        ORDER BY n.publish_time DESC
+        LIMIT #{limit}
+    </select>
+    
+    <insert id="insert" parameterType="com.homework.backend.entity.Notice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_notice (title, content, publisher_id, type, status, publish_time, create_time, update_time)
+        VALUES (#{title}, #{content}, #{publisherId}, #{type}, #{status}, NOW(), NOW(), NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.homework.backend.entity.Notice">
+        UPDATE sys_notice SET
+            title = #{title},
+            content = #{content},
+            type = #{type},
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM sys_notice WHERE id = #{id}
+    </delete>
+</mapper>
